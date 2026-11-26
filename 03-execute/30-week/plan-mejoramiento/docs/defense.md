@@ -8,7 +8,7 @@ Fecha del acta: 26 de noviembre de 2026, desde las 18:00. Ejecutar el sistema y 
 2. Levantar el entorno desde las instrucciones; señalar dónde se crean esquema, categorías y admin.
 3. Crear un investigador, prestar dos equipos y mostrar el bloqueo de un tercero.
 4. Devolver una línea y demostrar que devolverla otra vez no aumenta el stock.
-5. Consultar los tres vencidos de demostración y explicar el Clock aislado y su restauración.
+5. Consultar los tres vencidos de demostración y explicar el Clock aislado y su restauración. Para verlos en la interfaz, antes de empezar ejecutar `node tool/run-demo.mjs demo` y abrir http://127.0.0.1:8083 (instancia aislada con datos sembrados; se elimina con `node tool/run-demo.mjs stop`).
 6. Renombrar un equipo y mostrar que el reporte histórico conserva el nombre anterior.
 7. Ejecutar la prueba de dos operadores sobre la última unidad y leer 201/409 y estado final.
 8. Abrir una HU y seguir sus enlaces a regla, caso de uso, prueba y commit.

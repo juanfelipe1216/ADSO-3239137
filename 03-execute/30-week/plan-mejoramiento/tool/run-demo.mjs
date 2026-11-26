@@ -7,9 +7,12 @@ import assert from 'node:assert/strict';
 import { withClock } from './clock-scope.mjs';
 
 const mode = process.argv[2] || 'seed';
-if (!['seed', 'performance'].includes(mode)) throw new Error('Usa seed o performance.');
+if (!['seed', 'performance', 'demo', 'stop'].includes(mode)) throw new Error('Usa seed, performance, demo o stop.');
+// demo keeps an isolated seeded instance running (with overdue lines) so the interface can be shown live; stop removes it.
+const keep = mode === 'demo';
+const fixedProject = keep || mode === 'stop';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const project = 'lab-b14-' + randomUUID().slice(0, 8);
+const project = fixedProject ? 'lab-demo' : 'lab-b14-' + randomUUID().slice(0, 8);
 const directory = root + '/tool/results/local/' + project;
 mkdirSync(directory, { recursive: true });
 const clock = directory + '/clock.txt';
@@ -110,23 +113,39 @@ async function performanceRun() {
     max_ms: sorted.at(-1), errors: samples.filter(row => !row.ok).length,
     passed: samples.every(row => row.ok && row.ms < 300) };
 }
+if (mode === 'stop') {
+  try { compose('down', '--volumes', '--remove-orphans'); console.log('Instancia de demostración eliminada.'); }
+  catch { console.error('No se pudo eliminar el proyecto ' + project); process.exitCode = 1; }
+  process.exit();
+}
 try {
+  if (keep) {
+    // Start from an empty database: the seed asserts exact totals.
+    try { compose('down', '--volumes', '--remove-orphans'); } catch { /* nothing to remove */ }
+  }
   compose('build', 'api');
   compose('build', 'app');
   compose('up', '--no-build', '-d', '--wait', '--wait-timeout', '120');
-  const result = await (mode === 'seed' ? seed() : performanceRun());
+  const result = await (mode === 'performance' ? performanceRun() : seed());
   const evidence = { mode, executed_at: new Date().toISOString(), platform: process.platform, node: process.version,
     transport: 'HTTP loopback through Nginx, four sequential data writers, serial search requests', ...result };
   writeFileSync(directory + '/result.json', JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify({ ...evidence, samples: undefined }, null, 2));
   console.log('Evidencia local: ' + directory + '/result.json');
   if (result.passed === false) process.exitCode = 1;
+  if (keep) {
+    console.log('Instancia de demostración en marcha: http://127.0.0.1:' + (environment.DEMO_APP_PORT || '8083'));
+    console.log('Entra con el administrador de tu .env. Tiene 40 equipos, 10 investigadores, 15 préstamos y 3 líneas vencidas.');
+    console.log('Para eliminarla: node tool/run-demo.mjs stop');
+  }
 } catch (error) {
   console.error('Falló la verificación: ' + (error.message?.startsWith('HTTP ') ? error.message : 'revisa entorno o aserciones; no se certifica el resultado.'));
   process.exitCode = 1;
 } finally {
   writeFileSync(clock, 'system');
   token = undefined;
-  try { compose('down', '--volumes', '--remove-orphans'); }
-  catch { console.error('Limpieza pendiente del proyecto ' + project); process.exitCode = 1; }
+  if (!keep || process.exitCode) {
+    try { compose('down', '--volumes', '--remove-orphans'); }
+    catch { console.error('Limpieza pendiente del proyecto ' + project); process.exitCode = 1; }
+  }
 }

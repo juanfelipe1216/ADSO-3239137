@@ -12,6 +12,8 @@ node tool/run-demo.mjs seed
 node tool/run-demo.mjs performance
 ```
 
+Para mostrar los vencidos en vivo existe además el modo `demo`: `node tool/run-demo.mjs demo` siembra el mismo conjunto (40 equipos, 10 investigadores, 15 préstamos y tres líneas vencidas) y **deja la instancia aislada encendida** en http://127.0.0.1:8083 (proyecto Compose `lab-demo`, `DEMO_APP_PORT` lo cambia). Se entra con el administrador del `.env`. Si ya existía, la elimina y la vuelve a crear desde cero. Los vencidos siguen vencidos porque se prestaron con el reloj seis días atrás y después el reloj vuelve al presente; sus días de retraso crecen con el tiempo. Devolverlos desde la interfaz los quita de la lista: vuelve a ejecutar `demo` para restaurarlos. `node tool/run-demo.mjs stop` elimina la instancia y sus volúmenes. No modifica la aplicación principal (puerto 8080) ni su base, y no añade ningún endpoint: el reloj sigue siendo un archivo montado solo en esa instancia de pruebas.
+
 Cada ejecución crea un proyecto Compose temporal con volúmenes nuevos y un puerto de loopback (8083, configurable mediante DEMO_APP_PORT). No ejecutar dos modos a la vez en el mismo puerto. Las credenciales se leen de .env/entorno y no se imprimen.
 
 El modo seed crea 40 equipos, 10 investigadores y 15 préstamos. Tres préstamos se registran seis días antes mediante el reloj aislado; el reloj vuelve al presente y se renueva el JWT. Diez líneas se devuelven, quedan dos recientes y exactamente tres vencidas. Se verifica el reporte, cantidades y restauración incluso ante un fallo inducido después de autenticar con el reloj pasado.
